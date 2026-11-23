@@ -27,10 +27,11 @@ class RouteServiceProvider extends ServiceProvider
     protected function configureRateLimiting(): void
     {
         // ------------------------------------------------------------
-        // LOGIN — 30 intentos por minuto por IP
+        // LOGIN — 60 intentos por minuto POR PERSONA + IP
         // ------------------------------------------------------------
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(30)->by($request->ip());
+            $usuario = $request->input('usuario', 'anonimo');
+            return Limit::perMinute(60)->by($usuario . '|' . $request->ip());
         });
 
         // ------------------------------------------------------------
