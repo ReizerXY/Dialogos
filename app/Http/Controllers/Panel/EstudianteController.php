@@ -21,10 +21,6 @@ class EstudianteController extends Controller
     private const DIAS_VENTANA_CICLO = 7;
     private const MAX_ARCHIVO_KB     = 20480;
 
-    // ============================================================
-    // Estado publico de la importacion
-    // ============================================================
-
     public static function estadoImportacion(): array
     {
         $inicioCiclo = null;
@@ -75,10 +71,6 @@ class EstudianteController extends Controller
         }
     }
 
-    // ============================================================
-    // Vistas y acciones
-    // ============================================================
-
     public function index()
     {
         $user = Session::get('user');
@@ -102,7 +94,6 @@ class EstudianteController extends Controller
         ]);
     }
 
-    // Exporta la lista completa de estudiantes a Excel
     public function exportarExcel(Request $request)
     {
         $user = Session::get('user');
@@ -179,18 +170,17 @@ class EstudianteController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Configuracion del ciclo escolar guardada correctamente.',
+                'message' => 'Configuración del ciclo escolar guardada correctamente.',
             ]);
         } catch (\Exception $e) {
             Log::error('Error al guardar configuracion:', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => 'Error al guardar la configuracion.',
+                'message' => 'Error al guardar la configuración en el servidor.',
             ], 500);
         }
     }
 
-    // Importa estudiantes desde archivo .xlsx o .csv
     public function import(Request $request)
     {
         $user = Session::get('user');
@@ -200,6 +190,10 @@ class EstudianteController extends Controller
 
         $request->validate([
             'archivo' => 'required|file|max:' . self::MAX_ARCHIVO_KB,
+        ], [
+            'archivo.required' => 'Debes seleccionar un archivo.',
+            'archivo.file'     => 'El archivo no se subió correctamente.',
+            'archivo.max'      => 'El archivo es demasiado grande (máximo 20MB).',
         ]);
 
         $file = $request->file('archivo');
@@ -208,12 +202,11 @@ class EstudianteController extends Controller
         if (!in_array($ext, ['xlsx', 'csv'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tipo de archivo no permitido. Usa XLSX o CSV.',
+                'message' => 'Tipo de archivo no permitido. Solo se aceptan archivos XLSX o CSV.',
             ], 422);
         }
 
         try {
-            // Snapshot antes de importar (por si el archivo corrompe algo)
             SnapshotService::crear('importar', [
                 'archivo' => $file->getClientOriginalName(),
                 'ext'     => $ext,
@@ -236,7 +229,7 @@ class EstudianteController extends Controller
             if ($ext === 'xlsx' && $tipo !== 'xlsx') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'El archivo tiene extension .xlsx pero no es un Excel valido.',
+                    'message' => 'El archivo tiene extensión .xlsx pero no es un Excel válido o está corrupto.',
                 ], 422);
             }
 
@@ -250,7 +243,8 @@ class EstudianteController extends Controller
             ]);
 
             if ($ext === 'xlsx') {
-                return $this->importarExcel($path, $user, $request);
+                // CORRECCIÓN AQUÍ: Le pasamos el objeto $file completo, no el $path
+                return $this->importarExcel($file, $user, $request);
             }
 
             return $this->importarCsv($path, $user, $request);
@@ -263,16 +257,18 @@ class EstudianteController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => 'Error al importar. Revisa los logs del servidor.',
+                'message' => 'Ocurrió un error inesperado al importar. Por favor, verifica el formato del archivo.',
             ], 500);
         }
     }
 
-    private function importarExcel(string $path, array $user, Request $request)
+    private function importarExcel($file, array $user, Request $request)
     {
         try {
             $import = new EstudiantesExcelImport();
-            Excel::import($import, $path);
+            
+            // CORRECCIÓN AQUÍ: Pasamos $file en lugar de $path
+            Excel::import($import, $file);
 
             CacheInvalidator::indicadores();
             $this->marcarImportacionCompletada();
@@ -297,13 +293,13 @@ class EstudianteController extends Controller
             Log::warning('Importacion Excel: errores de validacion', ['errores' => $errores]);
             return response()->json([
                 'success' => false,
-                'message' => 'Errores de validacion: ' . implode(' | ', array_slice($errores, 0, 5)),
+                'message' => 'Errores de validación en el archivo: ' . implode(' | ', array_slice($errores, 0, 5)),
             ], 422);
         } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception $e) {
             Log::warning('Importacion Excel: archivo corrupto', ['error' => $e->getMessage()]);
             return response()->json([
                 'success' => false,
-                'message' => 'El archivo de Excel esta danado o corrupto. Abrelo en Excel y guardalo de nuevo.',
+                'message' => 'El archivo de Excel está dañado o corrupto. Ábrelo en Excel y guárdalo de nuevo antes de subirlo.',
             ], 422);
         } catch (\Exception $e) {
             Log::error('Importacion Excel: excepcion inesperada', [
@@ -313,7 +309,7 @@ class EstudianteController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage() ?: 'Error al procesar el Excel. Revisa los logs del servidor.',
+                'message' => 'Error al procesar el Excel: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -346,7 +342,7 @@ class EstudianteController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage() ?: 'Error al procesar el CSV. Revisa los logs del servidor.',
+                'message' => 'Error al procesar el CSV: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -374,10 +370,6 @@ class EstudianteController extends Controller
         if (substr($hex, 0, 4) === '504b') return 'xlsx';
         return 'texto';
     }
-
-    // ============================================================
-    // CRUD de estudiantes
-    // ============================================================
 
     public function store(Request $request)
     {
@@ -466,7 +458,6 @@ class EstudianteController extends Controller
         ]);
     }
 
-    // Elimina un estudiante (con snapshot previo)
     public function destroy($id_estudiante)
     {
         $user = Session::get('user');
@@ -479,7 +470,6 @@ class EstudianteController extends Controller
             return response()->json(['error' => 'El estudiante no existe.'], 404);
         }
 
-        // Snapshot antes de eliminar
         SnapshotService::crear('eliminar_estudiante', [
             'id_estudiante' => $id_estudiante,
             'nombre'        => trim($estudiante->nombre . ' ' . $estudiante->apellido_paterno . ' ' . $estudiante->apellido_materno),
@@ -497,11 +487,10 @@ class EstudianteController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Estudiante eliminado correctamente. Sus citas historicas se conservan.'
+            'message' => 'Estudiante eliminado correctamente. Sus citas históricas se conservan.'
         ]);
     }
 
-    // Elimina TODOS los estudiantes (con snapshot previo, requiere token)
     public function destroyAll(Request $request)
     {
         $user = Session::get('user');
@@ -512,7 +501,7 @@ class EstudianteController extends Controller
         $request->validate([
             'confirm_token' => 'required|string|in:BORRAR_TODOS_LOS_ESTUDIANTES',
         ], [
-            'confirm_token.in' => 'Confirmacion invalida. Operacion cancelada.',
+            'confirm_token.in' => 'Confirmación inválida. Operación cancelada.',
         ]);
 
         $total = DB::table('estudiantes')->count();
@@ -524,7 +513,6 @@ class EstudianteController extends Controller
             ], 422);
         }
 
-        // Snapshot antes de eliminar todos
         SnapshotService::crear('eliminar_todos', [
             'total_estudiantes' => $total,
         ]);
@@ -540,7 +528,7 @@ class EstudianteController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Se eliminaron $total estudiantes correctamente. Sus citas historicas se conservan."
+            'message' => "Se eliminaron $total estudiantes correctamente. Sus citas históricas se conservan."
         ]);
     }
 }
