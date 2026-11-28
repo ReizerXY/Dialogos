@@ -180,9 +180,17 @@ export default function TablaCitas({
                                     <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium ${clasesEstado(c.estado)}`}>
                                         {ESTADO_LABELS[c.estado] || c.estado}
                                     </span>
-                                    <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium ${clasesAsistencia(c.asistencia)}`}>
-                                        {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'pendiente'}
-                                    </span>
+                                    
+                                    {/* CORRECCIÓN: Ocultar asistencia si está cancelada */}
+                                    {c.estado !== 'cancelada' && c.estado !== 'cancelada_liberada' ? (
+                                        <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium ${clasesAsistencia(c.asistencia)}`}>
+                                            {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'pendiente'}
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium bg-gray-50 text-gray-400 border border-gray-200">
+                                            —
+                                        </span>
+                                    )}
                                 </div>
 
                                 {/* Fila 4: acciones */}
@@ -320,9 +328,16 @@ export default function TablaCitas({
                                             </span>
                                         </td>
                                         <td className="px-4 py-4 whitespace-nowrap">
-                                            <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${clasesAsistencia(c.asistencia)}`}>
-                                                {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'pendiente'}
-                                            </span>
+                                            {/* CORRECCIÓN: Ocultar asistencia si está cancelada */}
+                                            {c.estado !== 'cancelada' && c.estado !== 'cancelada_liberada' ? (
+                                                <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${clasesAsistencia(c.asistencia)}`}>
+                                                    {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'pendiente'}
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-400 border border-gray-200">
+                                                    —
+                                                </span>
+                                            )}
                                         </td>
                                         {mostrarAcciones && (
                                             <td className="px-4 py-4 whitespace-nowrap">

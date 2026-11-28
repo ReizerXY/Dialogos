@@ -70,9 +70,6 @@
         /* ---------- SECCIONES ---------- */
         .section { margin-bottom: 22px; }
 
-        /* Solo para secciones chicas: no partirse entre páginas.
-           No usar en secciones con muchas filas: en DomPDF empuja todo a la
-           siguiente página y deja un hueco feo. */
         .section--keep {
             page-break-inside: avoid;
         }
@@ -97,7 +94,6 @@
             page-break-after: avoid;
             page-break-inside: avoid;
         }
-        /* Aviso para secciones que usan histórico completo */
         .section-aviso {
             font-size: 9.5px;
             color: #9A3412;
@@ -819,7 +815,6 @@
     {{-- ============ TEMAS POR GRADO ============ --}}
     @if(tieneSeccion($secciones, 'temas_por_grado') && !empty($datos['temas_por_grado']))
         @php
-            // Sumar cada columna de clasificación y el total general
             $totalPorClas = [];
             foreach ($tiposClasificacion as $tc) $totalPorClas[$tc] = 0;
             $totalGeneral = 0;
@@ -970,7 +965,6 @@
     {{-- ============ DESGLOSE POR FORMADOR (mejorado) ============ --}}
     @if(tieneSeccion($secciones, 'detalle_formador') && !empty($datos['detalles_formador']) && count($datos['detalles_formador']) > 0)
         @php
-            // Totales del programa para la fila de cierre
             $tTotal = 0; $tCompl = 0; $tProg = 0; $tCanc = 0; $tCancLib = 0;
             $tAsist = 0; $tFaltas = 0; $tPend = 0;
             foreach ($datos['detalles_formador'] as $d) {
@@ -1064,7 +1058,14 @@
                             <td class="text-center">{{ formatFechaPDF($cita->fecha) }}</td>
                             <td class="text-center">{{ substr($cita->hora, 0, 5) }}</td>
                             <td><span class="{{ classEstadoBadge($cita->estado) }}">{{ labelEstado($cita->estado) }}</span></td>
-                            <td><span class="{{ classAsistenciaBadge($cita->asistencia ?? 'pendiente') }}">{{ labelAsistencia($cita->asistencia ?? 'pendiente') }}</span></td>
+                            <td>
+                                {{-- CORRECCIÓN: Mostrar guion si está cancelada --}}
+                                @if($cita->estado === 'cancelada' || $cita->estado === 'cancelada_liberada')
+                                    <span class="muted">—</span>
+                                @else
+                                    <span class="{{ classAsistenciaBadge($cita->asistencia ?? 'pendiente') }}">{{ labelAsistencia($cita->asistencia ?? 'pendiente') }}</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="text-center muted">No hay citas registradas en el periodo seleccionado.</td></tr>

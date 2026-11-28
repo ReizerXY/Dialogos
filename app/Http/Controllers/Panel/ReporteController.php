@@ -496,6 +496,7 @@ class ReporteController extends Controller
         $citasPorAsistencia = DB::table('citas')
             ->select('asistencia', DB::raw('count(*) as total'))
             ->whereBetween('fecha', [$fechaInicio, $fechaFin])
+            ->whereNotIn('estado', ['cancelada', 'cancelada_liberada']) // <--- AGREGAR ESTA LÍNEA
             ->groupBy('asistencia')
             ->pluck('total', 'asistencia')
             ->toArray();
@@ -531,14 +532,15 @@ class ReporteController extends Controller
                 DB::raw("SUM(CASE WHEN estado = 'programada' THEN 1 ELSE 0 END) as programadas"),
                 DB::raw("SUM(CASE WHEN estado = 'cancelada' THEN 1 ELSE 0 END) as canceladas"),
                 DB::raw("SUM(CASE WHEN estado = 'cancelada_liberada' THEN 1 ELSE 0 END) as canceladas_liberadas"),
-                DB::raw("SUM(CASE WHEN asistencia = 'asistió' THEN 1 ELSE 0 END) as asistencias"),
-                DB::raw("SUM(CASE WHEN asistencia = 'no asistió' THEN 1 ELSE 0 END) as faltas"),
-                DB::raw("SUM(CASE WHEN asistencia = 'pendiente' THEN 1 ELSE 0 END) as pendientes")
+                // EXCLUIMOS LAS CANCELADAS EN ESTOS 3 CONTADORES:
+                DB::raw("SUM(CASE WHEN asistencia = 'asistió' AND estado NOT IN ('cancelada', 'cancelada_liberada') THEN 1 ELSE 0 END) as asistencias"),
+                DB::raw("SUM(CASE WHEN asistencia = 'no asistió' AND estado NOT IN ('cancelada', 'cancelada_liberada') THEN 1 ELSE 0 END) as faltas"),
+                DB::raw("SUM(CASE WHEN asistencia = 'pendiente' AND estado NOT IN ('cancelada', 'cancelada_liberada') THEN 1 ELSE 0 END) as pendientes")
             )
             ->whereBetween('fecha', [$fechaInicio, $fechaFin])
             ->whereNotNull('nombre_formador')
             ->groupBy('nombre_formador')
-            ->orderBy('total', 'desc')
+            ->orderByDesc('total')
             ->get();
 
         foreach ($detallesFormador as $d) {
