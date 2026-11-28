@@ -89,6 +89,77 @@ export default function CancelarModal({ isOpen, onClose, cita, onSuccess }) {
                         Fecha: <strong>{formatFecha(cita.fecha)}</strong> · Hora: <strong>{cita.hora?.substring(0, 5)}</strong>
                     </p>
 
+                    {/* Selección visual de horario */}
+                    <div className="mb-5">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            ¿Qué pasará con el horario?
+                        </label>
+                        <div className="grid grid-cols-1 gap-3">
+                            
+                            {/* Opción 1: Liberar */}
+                            <div
+                                onClick={() => setLiberarHorario(true)}
+                                className={`relative flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
+                                    liberarHorario
+                                        ? 'border-green-500 bg-green-50/50 ring-2 ring-green-500/20'
+                                        : 'border-gray-200 hover:border-green-300 bg-white'
+                                }`}
+                            >
+                                <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${liberarHorario ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <div className="flex-1">
+                                    <h4 className={`text-sm font-bold ${liberarHorario ? 'text-green-800' : 'text-gray-700'}`}>
+                                        Liberar el horario
+                                    </h4>
+                                    <p className={`text-xs mt-1 leading-snug ${liberarHorario ? 'text-green-700' : 'text-gray-500'}`}>
+                                        La cita pasará a <strong>Cancelada (liberada)</strong>. El espacio quedará disponible para que otro alumno lo ocupe.
+                                    </p>
+                                </div>
+                                {liberarHorario && (
+                                    <div className="absolute top-4 right-4 text-green-600">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                        </svg>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Opción 2: Bloquear */}
+                            <div
+                                onClick={() => setLiberarHorario(false)}
+                                className={`relative flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
+                                    !liberarHorario
+                                        ? 'border-red-500 bg-red-50/50 ring-2 ring-red-500/20'
+                                        : 'border-gray-200 hover:border-red-300 bg-white'
+                                }`}
+                            >
+                                <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${!liberarHorario ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-400'}`}>
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                </div>
+                                <div className="flex-1">
+                                    <h4 className={`text-sm font-bold ${!liberarHorario ? 'text-red-800' : 'text-gray-700'}`}>
+                                        Mantener bloqueado
+                                    </h4>
+                                    <p className={`text-xs mt-1 leading-snug ${!liberarHorario ? 'text-red-700' : 'text-gray-500'}`}>
+                                        La cita pasará a <strong>Cancelada</strong>. El espacio seguirá ocupado y nadie más podrá agendar a esa hora.
+                                    </p>
+                                </div>
+                                {!liberarHorario && (
+                                    <div className="absolute top-4 right-4 text-red-600">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                        </svg>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
                     <div className="mb-4">
                         <label className="block text-sm font-medium text-gray-700 mb-1.5">
                             Motivo de cancelación <span className="text-red-500">*</span>
@@ -113,39 +184,6 @@ export default function CancelarModal({ isOpen, onClose, cita, onSuccess }) {
                                 {motivo.length} / {MAX_NOTA} caracteres
                             </span>
                         </div>
-                        <p className="text-xs text-gray-400 mt-1">
-                            Este texto se agregará al campo de notas de la cita.
-                        </p>
-                    </div>
-
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={liberarHorario}
-                                onChange={(e) => setLiberarHorario(e.target.checked)}
-                                className="mt-1 w-4 h-4 text-[#FF5900] border-gray-300 rounded focus:ring-[#FF5900]"
-                            />
-                            <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                    <svg className={`w-4 h-4 ${liberarHorario ? 'text-green-600' : 'text-red-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        {liberarHorario ? (
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        ) : (
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                        )}
-                                    </svg>
-                                    <span className="font-medium text-gray-800 text-sm">
-                                        {liberarHorario ? 'Liberar el horario' : 'Mantener el horario bloqueado'}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-gray-500 mt-1">
-                                    {liberarHorario
-                                        ? 'El horario quedará disponible para que otro estudiante pueda agendar.'
-                                        : 'El horario quedará bloqueado y no se podrá agendar en él.'}
-                                </p>
-                            </div>
-                        </label>
                     </div>
 
                     {error && (
@@ -161,7 +199,7 @@ export default function CancelarModal({ isOpen, onClose, cita, onSuccess }) {
                             disabled={loading}
                             className="px-5 py-2.5 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition disabled:opacity-50"
                         >
-                            No, mantener
+                            No, mantener cita
                         </button>
                         <button
                             type="button"
