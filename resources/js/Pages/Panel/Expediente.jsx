@@ -4,10 +4,9 @@ import { Head } from '@inertiajs/react';
 import { useState, useEffect, useMemo } from 'react';
 import Select from 'react-select';
 import ClasificacionDot from '@/Components/ClasificacionDot';
-import ConfirmModal from '@/Components/ConfirmModal'; // <-- Importamos el modal
+import ConfirmModal from '@/Components/ConfirmModal';
 import { ESTADO_LABELS, ASISTENCIA_LABELS, formatFecha, etiquetaFechaRelativa } from '@/Pages/Panel/Citas/helpers';
 
-// Detecta móvil / pantalla chica
 function esDispositivoMovil() {
     if (typeof window === 'undefined') return false;
     const ua = navigator.userAgent || '';
@@ -16,7 +15,6 @@ function esDispositivoMovil() {
     return esMovil || esPantallaChica;
 }
 
-// Estilos personalizados para react-select
 const selectStyles = {
     control: (base) => ({
         ...base,
@@ -88,7 +86,6 @@ const selectStyles = {
     }),
 };
 
-// Chips de estado para el historial
 function clasesEstado(estado) {
     if (estado === 'programada')          return 'bg-yellow-100 text-yellow-800 border-yellow-200';
     if (estado === 'cancelada')           return 'bg-red-100 text-red-800 border-red-200';
@@ -118,7 +115,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
     const [avisoBusqueda, setAvisoBusqueda] = useState('');
     const [esMovil, setEsMovil] = useState(false);
 
-    // Estado para el modal de confirmación del PDF
     const [confirmPdfOpen, setConfirmPdfOpen] = useState(false);
 
     useEffect(() => {
@@ -141,7 +137,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
         }
     }, [estudiante, egresado]);
 
-    // Búsqueda con debounce
     useEffect(() => {
         const trimmed = inputValue.trim();
         if (trimmed.length < 1) {
@@ -190,13 +185,11 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
         }
     };
 
-    // Ejecuta la descarga del PDF
     const handleDescargarPdf = () => {
         setConfirmPdfOpen(false);
         window.location.href = `/expediente/${estudiante.id_estudiante}/pdf`;
     };
 
-    // Nombre completo del estudiante (ya viene compuesto del backend para activos)
     const nombreCompleto = estudiante?.nombre || '';
     const gradoGrupo = (() => {
         if (egresado) return null;
@@ -208,7 +201,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
         <AuthenticatedLayout>
             <Head title="Expediente de estudiantes" />
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
                 <div className="mb-6">
                     <h1 className="text-3xl font-bold text-gray-800">Expediente de estudiantes</h1>
                     <p className="text-gray-500 mt-1">
@@ -217,7 +209,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                     <div className="w-16 h-1 bg-[#FF5900] rounded-full mt-3"></div>
                 </div>
 
-                {/* Card de búsqueda */}
                 <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 mb-6">
                     <label className="block text-sm font-semibold text-gray-800 mb-1">
                         Buscar estudiante
@@ -304,10 +295,8 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                     )}
                 </div>
 
-                {/* Contenido */}
                 {estudiante ? (
                     <div className="space-y-6">
-                        {/* Banner egresado */}
                         {egresado && (
                             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
                                 <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
@@ -324,7 +313,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                             </div>
                         )}
 
-                        {/* Card principal del estudiante */}
                         <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                             <div className="px-6 py-5 border-b border-gray-100">
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -359,7 +347,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                                         </div>
                                     </div>
 
-                                    {/* Botón de descarga PDF */}
                                     <div className="flex-shrink-0 w-full sm:w-auto mt-2 sm:mt-0">
                                         <button
                                             onClick={() => setConfirmPdfOpen(true)}
@@ -375,7 +362,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                                 </div>
                             </div>
 
-                            {/* Datos de contacto (solo si aplica) */}
                             {(!egresado && (estudiante.contacto || estudiante.contacto_emergencia)) && (
                                 <div className="px-6 py-4 bg-gray-50/50 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {estudiante.contacto && (
@@ -408,7 +394,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                             )}
                         </div>
 
-                        {/* KPIs unificados */}
                         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
                             <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-4 text-center">
                                 <div className="text-2xl font-bold text-gray-800">{totalCitas}</div>
@@ -440,7 +425,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                             </div>
                         </div>
 
-                        {/* Historial de citas */}
                         <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                             <div className="px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
                                 <div>
@@ -453,7 +437,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
 
                             {citas.length > 0 ? (
                                 <>
-                                    {/* Móvil: cards */}
                                     {esMovil && (
                                         <div className="divide-y divide-gray-100">
                                             {citas.map(c => {
@@ -483,9 +466,15 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                                                             <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border ${clasesEstado(c.estado)}`}>
                                                                 {ESTADO_LABELS[c.estado] || c.estado}
                                                             </span>
-                                                            <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border ${clasesAsistencia(c.asistencia)}`}>
-                                                                {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'Pendiente'}
-                                                            </span>
+                                                            {c.estado !== 'cancelada' && c.estado !== 'cancelada_liberada' ? (
+                                                                <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border ${clasesAsistencia(c.asistencia)}`}>
+                                                                    {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'Pendiente'}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border bg-gray-50 text-gray-400 border-gray-200">
+                                                                    —
+                                                                </span>
+                                                            )}
                                                         </div>
 
                                                         {c.notas && (
@@ -499,7 +488,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                                         </div>
                                     )}
 
-                                    {/* Desktop: tabla */}
                                     {!esMovil && (
                                         <div className="overflow-x-auto">
                                             <table className="min-w-full divide-y divide-gray-200">
@@ -544,9 +532,15 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                                                                     </span>
                                                                 </td>
                                                                 <td className="px-5 py-4 whitespace-nowrap">
-                                                                    <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${clasesAsistencia(c.asistencia)}`}>
-                                                                        {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'Pendiente'}
-                                                                    </span>
+                                                                    {c.estado !== 'cancelada' && c.estado !== 'cancelada_liberada' ? (
+                                                                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${clasesAsistencia(c.asistencia)}`}>
+                                                                            {ASISTENCIA_LABELS[c.asistencia] || c.asistencia || 'Pendiente'}
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium border bg-gray-50 text-gray-400 border-gray-200">
+                                                                            —
+                                                                        </span>
+                                                                    )}
                                                                 </td>
                                                                 <td className="px-5 py-4 text-sm text-gray-600 max-w-md">
                                                                     {c.notas ? (
@@ -595,7 +589,6 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                 )}
             </div>
 
-            {/* Modal de confirmación para descargar PDF */}
             <ConfirmModal
                 isOpen={confirmPdfOpen}
                 onClose={() => setConfirmPdfOpen(false)}
@@ -612,7 +605,7 @@ export default function Expediente({ estudiante, citas, totalCitas, citasProgram
                 }
                 confirmText="Sí, descargar PDF"
                 cancelText="Cancelar"
-                variant="info" // Usamos 'info' para que sea azul, o 'primary' si tienes esa variante
+                variant="info"
             />
         </AuthenticatedLayout>
     );

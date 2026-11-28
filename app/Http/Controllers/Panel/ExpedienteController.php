@@ -8,11 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
-use Barryvdh\DomPDF\Facade\Pdf; // <-- IMPORTANTE: Importar DomPDF
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class ExpedienteController extends Controller
 {
-    // Muestra el expediente de un estudiante (activo o egresado)
     public function show($id_estudiante)
     {
         $datos = $this->obtenerDatosExpediente($id_estudiante);
@@ -21,32 +20,25 @@ class ExpedienteController extends Controller
         return inertia('Panel/Expediente', $datos);
     }
 
-    // Genera y descarga el expediente en formato PDF
     public function descargarPdf($id_estudiante)
     {
         $datos = $this->obtenerDatosExpediente($id_estudiante);
         $user = Session::get('user');
 
-        // Auditoría
         Log::info('Expediente PDF descargado', [
             'id_estudiante' => $id_estudiante,
             'por_usuario'   => $user['usuario'] ?? null,
             'ip'            => request()->ip(),
         ]);
 
-        // Cargar la vista de blade para el PDF
         $pdf = Pdf::loadView('pdf.expediente', $datos);
-        
-        // Configurar papel
         $pdf->setPaper('letter', 'portrait');
 
-        // Nombre del archivo
         $nombreArchivo = 'Expediente_' . str_replace(' ', '_', $datos['estudiante']->nombre) . '.pdf';
 
         return $pdf->download($nombreArchivo);
     }
 
-    // Método privado que extrae toda la lógica de consulta a la BD
     private function obtenerDatosExpediente($id_estudiante)
     {
         $user = Session::get('user');
@@ -84,7 +76,6 @@ class ExpedienteController extends Controller
         // Si no existe en estudiantes pero hay citas -> es egresado
         if (!$estudiante && $citas->isNotEmpty()) {
             $egresado = true;
-
             $nombreSnapshot = $citas->first()->nombre_estudiante;
 
             $estudiante = (object) [
@@ -103,7 +94,6 @@ class ExpedienteController extends Controller
             abort(404, 'Estudiante no encontrado.');
         }
 
-        // Componer nombre completo (para activos)
         if (!$egresado) {
             $estudiante->nombre = trim(
                 $estudiante->nombre . ' ' . $estudiante->apellido_paterno . ' ' . $estudiante->apellido_materno
@@ -113,17 +103,25 @@ class ExpedienteController extends Controller
         $totalCitas           = $citas->count();
         $citasProgramadas     = $citas->where('estado', 'programada')->count();
         $citasCompletadas     = $citas->where('estado', 'completada')->count();
-        
-        // --- CORRECCIÓN AQUÍ ---
-        // Ahora cuenta tanto 'cancelada' como 'cancelada_liberada'
         $citasCanceladas      = $citas->whereIn('estado', ['cancelada', 'cancelada_liberada'])->count();
+
+        // --- CORRECCIÓN AQUÍ ---
+        // Excluimos las citas canceladas de los conteos de asistencia
+        $estadosCancelados = ['cancelada', 'cancelada_liberada'];
+        
+        $asistencias = $citas->where('asistencia', 'asistió')
+                             ->whereNotIn('estado', $estadosCancelados)
+                             ->count();
+                             
+        $faltas = $citas->where('asistencia', 'no asistió')
+                        ->whereNotIn('estado', $estadosCancelados)
+                        ->count();
+                        
+        $pendientesAsistencia = $citas->where('asistencia', 'pendiente')
+                                      ->whereNotIn('estado', $estadosCancelados)
+                                      ->count();
         // -----------------------
 
-        $asistencias          = $citas->where('asistencia', 'asistió')->count();
-        $faltas               = $citas->where('asistencia', 'no asistió')->count();
-        $pendientesAsistencia = $citas->where('asistencia', 'pendiente')->count();
-
-        // Auditoría (solo para la vista web, no para el PDF)
         Log::info('Expediente consultado', [
             'id_estudiante' => $id_estudiante,
             'por_usuario'   => $user['usuario'] ?? null,
@@ -145,7 +143,6 @@ class ExpedienteController extends Controller
         ];
     }
 
-    // Busca estudiantes por nombre completo o por ID (insensible a acentos)
     public function buscarEstudiantes(Request $request)
     {
         $user = Session::get('user');

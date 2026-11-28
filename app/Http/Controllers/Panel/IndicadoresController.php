@@ -15,7 +15,6 @@ class IndicadoresController extends Controller
 {
     private $MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
-    // Devuelve el título del mes a partir de YYYY-MM
     private function mesTitulo($mesYMD)
     {
         if (!$mesYMD) return '';
@@ -30,7 +29,6 @@ class IndicadoresController extends Controller
             abort(403, 'No autorizado.');
         }
 
-        // ---- Validación de filtros ----
         $anio   = $this->validarAnio($request->get('anio'));
         $mes    = $this->validarMes($request->get('mes'));
         $semana = $this->validarSemana($request->get('semana'));
@@ -43,7 +41,6 @@ class IndicadoresController extends Controller
 
         $payload = Cache::remember($cacheKey, now()->addMinutes(2), function () use ($anio, $mes, $semana, $grado, $grupo) {
 
-            // Filtro de fecha principal
             if ($semana) {
                 $year = (int) substr($semana, 0, 4);
                 $week = (int) substr($semana, 6, 2);
@@ -65,7 +62,6 @@ class IndicadoresController extends Controller
                 $bindings = [(int) $parts[0], (int) $parts[1]];
             }
 
-            // Filtro grado/grupo
             $aplicarFiltroGradoGrupo = $grado || $grupo;
             $idsEstudiantesFiltrados = [];
             if ($aplicarFiltroGradoGrupo) {
@@ -83,7 +79,6 @@ class IndicadoresController extends Controller
                 return $q;
             };
 
-            // Catálogos (10 min de cache)
             $gradosActivos = Cache::remember('catalogos.grados', 600, function () {
                 return DB::table('estudiantes')
                     ->select('grado')->distinct()->orderBy('grado')
@@ -114,7 +109,6 @@ class IndicadoresController extends Controller
                     ->pluck('anio')->toArray();
             });
 
-            // Distribuciones
             $citasPorEstado = $buildCitasQuery()
                 ->select('estado', DB::raw('COUNT(*) as total'))
                 ->groupBy('estado')
@@ -129,11 +123,14 @@ class IndicadoresController extends Controller
                 ->pluck('total', 'clasificacion')
                 ->toArray();
 
+            // --- CORRECCIÓN AQUÍ: Excluir canceladas para que no cuenten como pendientes ---
             $citasPorAsistencia = $buildCitasQuery()
                 ->select('asistencia', DB::raw('COUNT(*) as total'))
+                ->whereNotIn('estado', ['cancelada', 'cancelada_liberada'])
                 ->groupBy('asistencia')
                 ->pluck('total', 'asistencia')
                 ->toArray();
+            // ---------------------------------------------------------------------------------
 
             $citasPorHora = $buildCitasQuery()
                 ->select(DB::raw('HOUR(hora) as hora'), DB::raw('COUNT(*) as total'))
@@ -166,7 +163,6 @@ class IndicadoresController extends Controller
                 })
                 ->toArray();
 
-            // KPIs derivados
             $totalCitas  = array_sum($citasPorEstado);
             $completadas = $citasPorEstado['completada'] ?? 0;
             $programadas = $citasPorEstado['programada'] ?? 0;
@@ -195,7 +191,6 @@ class IndicadoresController extends Controller
                 ? round($totalCitas / $estudiantesAtendidos, 1)
                 : 0;
 
-            // Estudiantes agrupados (solo los atendidos en el período)
             $qEstAgrupados = DB::table('citas')
                 ->join('estudiantes', 'citas.id_estudiante', '=', 'estudiantes.id_estudiante')
                 ->select(
@@ -235,7 +230,6 @@ class IndicadoresController extends Controller
                 })
                 ->toArray();
 
-            // Destacados
             $formadoresTop = $buildCitasQuery()
                 ->select('nombre_formador as nombre', DB::raw('COUNT(*) as total'))
                 ->whereNotNull('nombre_formador')
@@ -251,7 +245,7 @@ class IndicadoresController extends Controller
                 ->limit(5)
                 ->get();
 
-            // Detalle por formador
+            // --- CORRECCIÓN AQUÍ: Evitar que las canceladas sumen asistencias o faltas ---
             $detalleFormadoresRaw = $buildCitasQuery()
                 ->select(
                     'nombre_formador as nombre',
@@ -259,14 +253,15 @@ class IndicadoresController extends Controller
                     DB::raw("SUM(CASE WHEN estado = 'completada' THEN 1 ELSE 0 END) as completadas"),
                     DB::raw("SUM(CASE WHEN estado = 'programada' THEN 1 ELSE 0 END) as programadas"),
                     DB::raw("SUM(CASE WHEN estado IN ('cancelada','cancelada_liberada') THEN 1 ELSE 0 END) as canceladas"),
-                    DB::raw("SUM(CASE WHEN asistencia = 'asistió' THEN 1 ELSE 0 END) as asistencias"),
-                    DB::raw("SUM(CASE WHEN asistencia = 'no asistió' THEN 1 ELSE 0 END) as faltas"),
+                    DB::raw("SUM(CASE WHEN asistencia = 'asistió' AND estado NOT IN ('cancelada','cancelada_liberada') THEN 1 ELSE 0 END) as asistencias"),
+                    DB::raw("SUM(CASE WHEN asistencia = 'no asistió' AND estado NOT IN ('cancelada','cancelada_liberada') THEN 1 ELSE 0 END) as faltas"),
                     DB::raw('COUNT(DISTINCT nombre_estudiante) as estudiantesUnicos')
                 )
                 ->whereNotNull('nombre_formador')
                 ->groupBy('nombre_formador')
                 ->orderByDesc('total')
                 ->get();
+            // -------------------------------------------------------------------------------
 
             $clasifsPorFormador = $buildCitasQuery()
                 ->select('nombre_formador', 'clasificacion', DB::raw('COUNT(*) as total'))
@@ -299,7 +294,6 @@ class IndicadoresController extends Controller
                 ];
             })->toArray();
 
-            // Comparativas
             $mostrarCompSemana = false;
             $mostrarCompMes    = false;
 
@@ -375,7 +369,6 @@ class IndicadoresController extends Controller
                 ? round((($citasMesActual - $citasMesAnterior) / $citasMesAnterior) * 100, 1)
                 : ($citasMesActual > 0 ? 100 : 0);
 
-            // Tabla de citas
             if ($mes || $semana || $anio || $aplicarFiltroGradoGrupo) {
                 $citasDelPeriodo = $buildCitasQuery()
                     ->orderByDesc('fecha')
@@ -450,8 +443,6 @@ class IndicadoresController extends Controller
         return inertia('Panel/Indicadores', $payload);
     }
 
-    // ---- Validadores de filtros ----
-
     private function validarAnio($anio): ?string
     {
         if (!$anio) return null;
@@ -489,7 +480,6 @@ class IndicadoresController extends Controller
     private function validarGrupo($grupo): ?string
     {
         if (!$grupo) return null;
-        // Letras simples A-Z
         if (!preg_match('/^[A-Z]$/', (string) $grupo)) return null;
         return $grupo;
     }
